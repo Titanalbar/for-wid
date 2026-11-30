@@ -2010,11 +2010,17 @@ if (snakeCanvas) {
             y: interpolasiKoordinat(kepalaAsal.y, kepalaTarget.y, progres)
         });
 
-        const titikBadan = titikGrid.map((pt, idx) => ({
+        const titikBadanMentah = titikGrid.map((pt, idx) => ({
             px: pt.x * CELL_PX + CELL_PX / 2,
             py: pt.y * CELL_PX + CELL_PX / 2,
             rasio: idx / Math.max(1, titikGrid.length - 1)
         }));
+
+        const titikBadan = titikBadanMentah.filter((pt, idx) => {
+            if (idx === 0 || idx === titikBadanMentah.length - 1) return true;
+            const prev = titikBadanMentah[idx - 1];
+            return Math.hypot(pt.px - prev.px, pt.py - prev.py) > 0.5;
+        });
 
         // Pisahkan jalur saat ular menembus dinding agar garis tidak menyilang layar
         const potonganJalur = [];
