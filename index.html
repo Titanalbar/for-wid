@@ -202,6 +202,162 @@
         </div>
     </div>
 
+<!-- Tombol Pemicu Pojok Game Berdua -->
+<button id="open-game-btn" class="floating-game-btn" title="Pojok Game Berdua">
+    🎮
+</button>
+
+<!-- Modal Pojok Game Berdua: Tangkap Hati & Puzzle Foto 5x5 -->
+<div id="love-game-modal" class="love-game-modal">
+    <div class="love-game-box">
+        <button id="close-game-btn" class="close-game-btn" aria-label="Tutup Game">&times;</button>
+        
+        <!-- Tab Pilihan Game -->
+        <div class="game-tabs">
+            <button id="tab-game-catch" class="game-tab-btn active">💖 Tangkap Hati</button>
+            <button id="tab-game-puzzle" class="game-tab-btn">🧩 Puzzle 3x3</button>
+            <button id="tab-game-snake" class="game-tab-btn">🐍 Ular Apel</button>
+        </div>
+
+        <!-- PANEL 1: TANGKAP HATI -->
+        <div id="panel-game-catch">
+            <div class="game-header">
+                <h3>Tangkap Hati 💖</h3>
+                <p class="game-subtitle">Geser amplop untuk menangkap hati & kopi, hindari awan petir!</p>
+            </div>
+
+            <div class="game-stats-bar">
+                <div class="stat-pill">Skor: <span id="game-score">0</span></div>
+                <div class="stat-pill">Waktu: <span id="game-timer">30</span>d</div>
+                <div class="stat-pill">Rekor: <span id="game-highscore">0</span></div>
+            </div>
+
+            <div class="game-canvas-wrapper">
+                <canvas id="love-game-canvas" width="340" height="400"></canvas>
+
+                <!-- Layar Mulai Game -->
+                <div id="game-start-overlay" class="game-overlay">
+                    <div class="game-legend">
+                        <span>❤️ +10</span>
+                        <span>☕🌸✨ +25</span>
+                        <span>⛈️🧊 -15</span>
+                    </div>
+                    <button id="start-love-game-btn" class="game-primary-btn">Mulai Main ✨</button>
+                </div>
+
+                <!-- Layar Selesai Game -->
+                <div id="game-over-overlay" class="game-overlay" style="display: none;">
+                    <div class="game-over-badge">Waktu Habis! ⏰</div>
+                    <div class="final-score-text">Skor Akhir: <strong id="final-game-score">0</strong></div>
+                    <p id="game-reward-msg" class="game-reward-msg"></p>
+                    <div class="game-over-actions">
+                        <button id="restart-love-game-btn" class="game-primary-btn">Main Lagi 🔄</button>
+                        <a id="share-score-wa-btn" href="#" target="_blank" rel="noopener" class="game-wa-btn">
+                            Kirim Skor ke WhatsApp 💬
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 2: PUZZLE FOTO 3x3 -->
+        <!-- PANEL 2: PUZZLE FOTO 3x3 -->
+        <div id="panel-game-puzzle" style="display: none;">
+            <div class="game-header">
+                <h3>Puzzle Memori 3x3 🧩</h3>
+                <p class="game-subtitle">Ketuk potongan di sebelah ruang kosong untuk menyusun foto kita!</p>
+            </div>
+
+            <div class="game-stats-bar">
+                <div class="stat-pill">Langkah: <span id="puzzle-moves">0</span></div>
+                <div class="stat-pill">Waktu: <span id="puzzle-timer">00:00</span></div>
+                <div class="stat-pill">Rekor: <span id="puzzle-best">-</span></div>
+            </div>
+
+            <div class="puzzle-board-wrapper">
+                <div id="puzzle-grid" class="puzzle-grid"></div>
+                <img id="puzzle-peek-img" class="puzzle-peek-img" alt="Pratinjau Foto Utuh" />
+
+                <div id="puzzle-win-overlay" class="game-overlay" style="display: none;">
+                    <div class="game-over-badge">Puzzle Selesai! 🎉</div>
+                    <div class="final-score-text"><strong id="puzzle-win-summary">0 Langkah</strong></div>
+                    <p id="puzzle-reward-msg" class="game-reward-msg"></p>
+                    <div class="game-over-actions">
+                        <button id="puzzle-next-btn" class="game-primary-btn">Foto Berikutnya 🔄</button>
+                        <a id="share-puzzle-wa-btn" href="#" target="_blank" rel="noopener" class="game-wa-btn">
+                            Kirim Hasil ke WhatsApp 💬
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="puzzle-controls">
+                <button id="puzzle-peek-btn" class="puzzle-secondary-btn">👁️ Intip Foto</button>
+                <button id="puzzle-shuffle-btn" class="puzzle-secondary-btn">🔀 Ganti Foto</button>
+            </div>
+        </div>
+
+        <!-- PANEL 3: ULAR APEL (DI DALAM .love-game-box) -->
+        <div id="panel-game-snake" style="display: none;">
+            <div class="game-header">
+                <h3>Ular Pemakan Apel 🐍🍎</h3>
+                <p class="game-subtitle">Geser layar atau tekan tombol arah untuk makan apel sebanyaknya!</p>
+            </div>
+
+            <div class="game-stats-bar">
+                <div class="stat-pill">Skor: <span id="snake-score">0</span></div>
+                <div class="stat-pill">Panjang: <span id="snake-length">3</span></div>
+                <div class="stat-pill">Rekor: <span id="snake-highscore">0</span></div>
+            </div>
+
+            <div class="snake-canvas-wrapper">
+                <canvas id="snake-game-canvas" width="300" height="300"></canvas>
+
+                <div id="snake-start-overlay" class="game-overlay">
+                    <div class="game-legend">
+                        <span>🍎 +10</span>
+                        <span>💖☕ +25</span>
+                        <span>🧱 Tembus Dinding</span>
+                    </div>
+                    <button id="start-snake-btn" class="game-primary-btn">Mulai Main 🐍</button>
+                </div>
+
+                <div id="snake-over-overlay" class="game-overlay" style="display: none;">
+                    <div class="game-over-badge">Nabrak Ekor Sendiri! 😵</div>
+                    <div class="final-score-text">Skor Akhir: <strong id="final-snake-score">0</strong></div>
+                    <p id="snake-reward-msg" class="game-reward-msg"></p>
+                    <div class="game-over-actions">
+                        <button id="restart-snake-btn" class="game-primary-btn">Main Lagi 🔄</button>
+                        <a id="share-snake-wa-btn" href="#" target="_blank" rel="noopener" class="game-wa-btn">
+                            Kirim Skor ke WhatsApp 💬
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="snake-dpad" aria-label="Kontrol Arah Ular">
+                <div></div>
+                <button type="button" class="dpad-btn" data-dir="UP">⬆️</button>
+                <div></div>
+                <button type="button" class="dpad-btn" data-dir="LEFT">⬅️</button>
+                <button type="button" class="dpad-btn" data-dir="DOWN">⬇️</button>
+                <button type="button" class="dpad-btn" data-dir="RIGHT">➡️</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+            <!-- Kontrol Arah untuk Layar HP -->
+            <div class="snake-dpad" aria-label="Kontrol Arah Ular">
+                <div></div>
+                <button type="button" class="dpad-btn" data-dir="UP">⬆️</button>
+                <div></div>
+                <button type="button" class="dpad-btn" data-dir="LEFT">⬅️</button>
+                <button type="button" class="dpad-btn" data-dir="DOWN">⬇️</button>
+                <button type="button" class="dpad-btn" data-dir="RIGHT">➡️</button>
+            </div>
+        </div>
     <script src="script.js"></script>
 </body>
 </html>

@@ -1193,3 +1193,403 @@ body {
         height: 45px;
     }
 }
+/* ==========================================
+   POJOK GAME BERDUA: TANGKAP HATI & PUZZLE 5x5
+   ========================================== */
+.floating-game-btn {
+    position: fixed;
+    bottom: 84px;
+    left: 20px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+    color: #fff;
+    font-size: 1.35rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(255, 117, 140, 0.45);
+    z-index: 998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.floating-game-btn:hover {
+    transform: scale(1.1) rotate(-8deg);
+    box-shadow: 0 8px 22px rgba(255, 117, 140, 0.65);
+}
+
+.love-game-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(25, 12, 20, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 2500;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+}
+
+.love-game-box {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #fff5f7 0%, #ffe6ec 100%);
+    border-radius: 22px;
+    padding: 14px 14px 16px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    border: 2px solid rgba(255, 182, 193, 0.8);
+    text-align: center;
+    color: #5c2b3b;
+}
+
+.close-game-btn {
+    position: absolute;
+    top: 8px;
+    right: 13px;
+    background: none;
+    border: none;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: #a64d68;
+    cursor: pointer;
+    z-index: 5;
+}
+
+.game-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 2px 28px 12px 0;
+}
+
+.game-tab-btn {
+    flex: 1;
+    border: 1.5px solid #ffb3c6;
+    background: #ffffff;
+    color: #b83258;
+    border-radius: 999px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.game-tab-btn.active {
+    background: linear-gradient(135deg, #ff5e84 0%, #ff85a1 100%);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(255, 94, 132, 0.3);
+}
+
+.game-header h3 {
+    margin: 0 0 3px;
+    font-size: 1.22rem;
+    color: #c93b63;
+}
+
+.game-subtitle {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    color: #7d4758;
+}
+
+.game-stats-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 7px;
+    margin-bottom: 11px;
+}
+
+.stat-pill {
+    flex: 1;
+    background: #ffffff;
+    padding: 6px 6px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #b83258;
+    box-shadow: 0 3px 10px rgba(201, 59, 99, 0.1);
+}
+
+.game-canvas-wrapper {
+    position: relative;
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #ffeef2 0%, #ffd6e0 100%);
+    border: 2px solid #ffb3c6;
+    touch-action: none;
+    user-select: none;
+}
+
+#love-game-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: grab;
+}
+
+/* Puzzle Foto 5x5 */
+.puzzle-board-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 335px;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #ffd6e0;
+    border: 2.5px solid #ff9eb5;
+    box-shadow: 0 6px 18px rgba(201, 59, 99, 0.15);
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.puzzle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 100%;
+    height: 100%;
+    gap: 2px;
+    background: #ffccd5;
+    padding: 2px;
+    box-sizing: border-box;
+}
+
+.puzzle-tile {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.puzzle-tile:active {
+    transform: scale(0.95);
+}
+
+.puzzle-tile-number {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(184, 50, 88, 0.72);
+    padding: 1px 4px;
+    border-radius: 4px;
+    line-height: 1.1;
+    pointer-events: none;
+}
+
+.puzzle-empty {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    background: rgba(255, 240, 245, 0.65);
+    border: 1.5px dashed #ff9eb5;
+    box-sizing: border-box;
+}
+
+.puzzle-peek-img {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 4;
+}
+
+.puzzle-peek-img.visible {
+    display: block;
+}
+
+.puzzle-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.puzzle-secondary-btn {
+    flex: 1;
+    background: #ffffff;
+    border: 1.5px solid #ff9eb5;
+    color: #b83258;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(201, 59, 99, 0.1);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.puzzle-secondary-btn:active {
+    transform: scale(0.96);
+    background: #ffe6ec;
+}
+
+.game-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 240, 245, 0.94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    gap: 12px;
+    z-index: 6;
+}
+
+.game-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.game-over-badge {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #c93b63;
+    background: #ffe0e9;
+    padding: 5px 14px;
+    border-radius: 999px;
+}
+
+.final-score-text {
+    font-size: 1.18rem;
+    color: #5c2b3b;
+}
+
+.final-score-text strong {
+    font-size: 1.45rem;
+    color: #d6285a;
+}
+
+.game-reward-msg {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: #6e3648;
+    max-width: 280px;
+}
+
+.game-over-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 245px;
+}
+
+.game-primary-btn,
+.game-wa-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.game-primary-btn {
+    background: linear-gradient(135deg, #ff5e84 0%, #ff85a1 100%);
+    color: #ffffff;
+    box-shadow: 0 5px 15px rgba(255, 94, 132, 0.35);
+}
+
+.game-wa-btn {
+    background: #25d366;
+    color: #ffffff;
+    box-shadow: 0 5px 15px rgba(37, 211, 102, 0.3);
+}
+
+.game-primary-btn:active,
+.game-wa-btn:active {
+    transform: scale(0.96);
+}
+/* Penyesuaian 3 Tab & Game Ular Apel */
+.game-tabs {
+    gap: 6px;
+}
+
+.game-tab-btn {
+    padding: 7px 6px;
+    font-size: 0.76rem;
+}
+
+.snake-canvas-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 265px;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #fff0f4;
+    border: 2.5px solid #ff9eb5;
+    box-shadow: 0 6px 18px rgba(201, 59, 99, 0.14);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#snake-game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.snake-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 42px);
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.dpad-btn {
+    background: #ffffff;
+    border: 1.5px solid #ff9eb5;
+    border-radius: 12px;
+    font-size: 1.15rem;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(201, 59, 99, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.dpad-btn:active {
+    transform: scale(0.92);
+    background: #ffe0e9;
+}
