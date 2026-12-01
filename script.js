@@ -382,7 +382,7 @@ lightboxModal.addEventListener('touchend', (e) => {
 }, { passive: true });
 
 // ==========================================
-// 4. PLAYLIST LAGU LATAR + EXTENDED FADE-IN + AUDIO DUCKING + MEDIA SESSION LOCKSCREEN HP
+// 4. PLAYLIST LAGU LATAR (SHUFFLE ACAK) + EXTENDED FADE-IN + AUDIO DUCKING + MEDIA SESSION
 // ==========================================
 const players = [
     document.getElementById('bg-music-1'),
@@ -396,7 +396,9 @@ const daftarJudulLagu = [
     "Lagu 3 - Selamanya Bersamamu ✨"
 ];
 
-let indeksLaguSekarang = 0;
+let indeksLaguSekarang = players.length > 0 ? Math.floor(Math.random() * players.length) : 0;
+let antreanAcakLagu = [];
+let riwayatLagu = [];
 let isFading = false;
 let volumeFadeInterval = null;
 let sedangMembacaSurat = false;
@@ -407,6 +409,48 @@ let clickTimer = null;
 const musicBtn = document.getElementById('music-btn');
 const musicIcon = musicBtn.querySelector('.music-icon');
 const musicToast = document.getElementById('music-toast');
+
+function isiUlangAntreanAcak(kecualiIndeks = -1) {
+    const kandidat = Array.from({ length: players.length }, (_, i) => i)
+        .filter(i => players.length <= 1 || i !== kecualiIndeks);
+
+    // Acak urutan dengan Fisher-Yates Shuffle
+    for (let i = kandidat.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [kandidat[i], kandidat[j]] = [kandidat[j], kandidat[i]];
+    }
+    antreanAcakLagu = kandidat;
+}
+
+function ambilIndeksLaguAcakBerikutnya() {
+    if (players.length <= 1) return 0;
+    if (antreanAcakLagu.length === 0) {
+        isiUlangAntreanAcak(indeksLaguSekarang);
+    }
+    return antreanAcakLagu.shift();
+}
+
+function putarLaguAcakBerikutnya() {
+    if (players.length === 0) return;
+    riwayatLagu.push(indeksLaguSekarang);
+    if (riwayatLagu.length > 20) riwayatLagu.shift();
+
+    indeksLaguSekarang = ambilIndeksLaguAcakBerikutnya();
+    eksekusiPutar(indeksLaguSekarang);
+}
+
+function putarLaguSebelumnya() {
+    if (players.length === 0) return;
+    if (riwayatLagu.length > 0) {
+        indeksLaguSekarang = riwayatLagu.pop();
+    } else {
+        indeksLaguSekarang = ambilIndeksLaguAcakBerikutnya();
+    }
+    eksekusiPutar(indeksLaguSekarang);
+}
+
+// Siapkan antrean acak awal
+isiUlangAntreanAcak(indeksLaguSekarang);
 
 function perbaruiMediaSessionLockscreen(judulLagu, sedangPutar) {
     if (!('mediaSession' in navigator)) return;
@@ -446,13 +490,11 @@ function perbaruiMediaSessionLockscreen(judulLagu, sedangPutar) {
         });
 
         navigator.mediaSession.setActionHandler("previoustrack", () => {
-            indeksLaguSekarang = (indeksLaguSekarang - 1 + players.length) % players.length;
-            eksekusiPutar(indeksLaguSekarang);
+            putarLaguSebelumnya();
         });
 
         navigator.mediaSession.setActionHandler("nexttrack", () => {
-            indeksLaguSekarang = (indeksLaguSekarang + 1) % players.length;
-            eksekusiPutar(indeksLaguSekarang);
+            putarLaguAcakBerikutnya();
         });
     } catch {
         // Abaikan jika browser tidak mendukung penuh MediaMetadata
@@ -493,9 +535,7 @@ function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
 
 function pasangListenerLaguSelesai(player) {
     player.addEventListener('ended', function() {
-        const posisiSekarang = players.indexOf(player);
-        indeksLaguSekarang = (posisiSekarang + 1) % players.length;
-        eksekusiPutar(indeksLaguSekarang);
+        putarLaguAcakBerikutnya();
     });
 }
 
@@ -504,6 +544,7 @@ players.forEach(pasangListenerLaguSelesai);
 async function deteksiLaguTambahanOtomatis() {
     let nomorAwal = players.length + 1;
     const batchLagu = 5;
+    let adaLaguBaru = false;
 
     while (true) {
         const daftarNomor = Array.from({ length: batchLagu }, (_, i) => nomorAwal + i);
@@ -521,6 +562,7 @@ async function deteksiLaguTambahanOtomatis() {
                 pasangListenerLaguSelesai(audioBaru);
                 players.push(audioBaru);
                 daftarJudulLagu.push(`Lagu ${nomorLagu} - Kenangan Kita 🎶`);
+                adaLaguBaru = true;
             } else {
                 berhenti = true;
                 break;
@@ -529,6 +571,11 @@ async function deteksiLaguTambahanOtomatis() {
 
         if (berhenti) break;
         nomorAwal += batchLagu;
+    }
+
+    // Masukkan lagu-lagu tambahan yang baru terdeteksi ke dalam antrean acak
+    if (adaLaguBaru) {
+        isiUlangAntreanAcak(indeksLaguSekarang);
     }
 }
 
@@ -548,7 +595,7 @@ function tampilkanToastLagu(teks) {
 function eksekusiPutar(indeks) {
     clearInterval(volumeFadeInterval);
     players.forEach(p => {
-        if(p) { p.pause(); p.currentTime = 0; }
+        if (p) { p.pause(); p.currentTime = 0; }
     });
 
     const activePlayer = players[indeks];
@@ -558,7 +605,7 @@ function eksekusiPutar(indeks) {
             musicIcon.classList.add('playing');
             musicIcon.innerText = "💿";
             const judul = daftarJudulLagu[indeks] || `Lagu ${indeks + 1} - Kenangan Kita 🎶`;
-            tampilkanToastLagu(`Memutar: ${judul}`);
+            tampilkanToastLagu(`Memutar (Acak): ${judul}`);
             perbaruiMediaSessionLockscreen(judul, true);
             transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
         }).catch(() => console.error("Autoplay safety triggered."));
@@ -573,8 +620,7 @@ musicBtn.addEventListener('click', function(e) {
         clearTimeout(clickTimer);
         clickTimer = null;
         isFading = false;
-        indeksLaguSekarang = (indeksLaguSekarang + 1) % players.length;
-        eksekusiPutar(indeksLaguSekarang);
+        putarLaguAcakBerikutnya();
         return;
     }
 
@@ -608,6 +654,103 @@ musicBtn.addEventListener('click', function(e) {
 // ==========================================
 // 5. AMPLOP TERBUKA, SURAT CINTA, VOICE NOTE TERSEMBUNYI (450% BOOST + COMPRESSOR + FADE IN/OUT)
 // ==========================================
+function muatIsiSuratDariFile() {
+    if (typeof DATA_SURAT === 'undefined') return;
+
+    const renderParagraf = (teksMentah, elemenTujuan) => {
+        if (!elemenTujuan || !teksMentah) return;
+        elemenTujuan.innerHTML = "";
+
+        teksMentah
+            .trim()
+            .split(/\n\s*\n/)
+            .forEach((paragraf) => {
+                const p = document.createElement('p');
+                const amanHtml = paragraf
+                    .trim()
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\*(.*?)\*/g, "<i>$1</i>");
+                p.innerHTML = amanHtml;
+                elemenTujuan.appendChild(p);
+            });
+    };
+
+    const judulUtamaEl = document.getElementById('surat-utama-judul');
+    const isiUtamaEl = document.getElementById('surat-utama-isi');
+    if (DATA_SURAT.suratUtama) {
+        if (judulUtamaEl) judulUtamaEl.innerText = DATA_SURAT.suratUtama.judul;
+        renderParagraf(DATA_SURAT.suratUtama.isi, isiUtamaEl);
+    }
+
+    const judulMaafEl = document.getElementById('surat-maaf-judul');
+    const isiMaafEl = document.getElementById('surat-maaf-isi');
+    if (DATA_SURAT.permintaanMaaf) {
+        if (judulMaafEl) judulMaafEl.innerText = DATA_SURAT.permintaanMaaf.judul;
+        renderParagraf(DATA_SURAT.permintaanMaaf.isi, isiMaafEl);
+    }
+
+    const judulKapsulEl = document.getElementById('surat-kapsul-judul');
+    const isiKapsulEl = document.getElementById('surat-kapsul-isi');
+    if (DATA_SURAT.kapsulWaktu) {
+        if (judulKapsulEl) judulKapsulEl.innerText = DATA_SURAT.kapsulWaktu.judul;
+        renderParagraf(DATA_SURAT.kapsulWaktu.isi, isiKapsulEl);
+    }
+}
+
+muatIsiSuratDariFile();
+
+// ==========================================
+// 13. RENDER ISI SURAT DARI surat.js
+// ==========================================
+function muatIsiSuratDariFile() {
+    if (typeof DATA_SURAT === 'undefined') return;
+
+    const renderParagraf = (teksMentah, elemenTujuan) => {
+        if (!elemenTujuan || !teksMentah) return;
+        elemenTujuan.innerHTML = "";
+
+        teksMentah
+            .trim()
+            .split(/\n\s*\n/)
+            .forEach((paragraf) => {
+                const p = document.createElement('p');
+                const amanHtml = paragraf
+                    .trim()
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\*(.*?)\*/g, "<i>$1</i>");
+                p.innerHTML = amanHtml;
+                elemenTujuan.appendChild(p);
+            });
+    };
+
+    const judulUtamaEl = document.getElementById('surat-utama-judul');
+    const isiUtamaEl = document.getElementById('surat-utama-isi');
+    if (DATA_SURAT.suratUtama) {
+        if (judulUtamaEl) judulUtamaEl.innerText = DATA_SURAT.suratUtama.judul;
+        renderParagraf(DATA_SURAT.suratUtama.isi, isiUtamaEl);
+    }
+
+    const judulMaafEl = document.getElementById('surat-maaf-judul');
+    const isiMaafEl = document.getElementById('surat-maaf-isi');
+    if (DATA_SURAT.permintaanMaaf) {
+        if (judulMaafEl) judulMaafEl.innerText = DATA_SURAT.permintaanMaaf.judul;
+        renderParagraf(DATA_SURAT.permintaanMaaf.isi, isiMaafEl);
+    }
+
+    const judulKapsulEl = document.getElementById('surat-kapsul-judul');
+    const isiKapsulEl = document.getElementById('surat-kapsul-isi');
+    if (DATA_SURAT.kapsulWaktu) {
+        if (judulKapsulEl) judulKapsulEl.innerText = DATA_SURAT.kapsulWaktu.judul;
+        renderParagraf(DATA_SURAT.kapsulWaktu.isi, isiKapsulEl);
+    }
+}
+
+muatIsiSuratDariFile();
+
 const letterBtn = document.getElementById('letter-btn');
 const letterModal = document.getElementById('letter-modal');
 const envelopeStage = document.getElementById('envelope-stage');
@@ -617,8 +760,10 @@ const letterProgress = document.getElementById('letter-progress');
 const closeLetterBtn = letterBox ? letterBox.querySelector('.close-letter-btn') : null;
 
 const tabNowLetter = document.getElementById('tab-now-letter');
+const tabApologyLetter = document.getElementById('tab-apology-letter');
 const tabCapsuleLetter = document.getElementById('tab-capsule-letter');
 const panelNowLetter = document.getElementById('panel-now-letter');
+const panelApologyLetter = document.getElementById('panel-apology-letter');
 const panelCapsuleLetter = document.getElementById('panel-capsule-letter');
 
 const voicenoteCard = document.getElementById('voicenote-card');
@@ -836,26 +981,51 @@ function perbaruiStatusKapsulWaktu() {
 setInterval(perbaruiStatusKapsulWaktu, 1000);
 perbaruiStatusKapsulWaktu();
 
-if (tabNowLetter && tabCapsuleLetter && panelNowLetter && panelCapsuleLetter) {
+function pilihTabSurat(namaTab) {
+    [tabNowLetter, tabApologyLetter, tabCapsuleLetter].forEach(btn => {
+        if (btn) btn.classList.remove('active');
+    });
+    if (panelNowLetter) panelNowLetter.style.display = "none";
+    if (panelApologyLetter) panelApologyLetter.style.display = "none";
+    if (panelCapsuleLetter) panelCapsuleLetter.style.display = "none";
+
+    if (namaTab === 'now') {
+        if (tabNowLetter) tabNowLetter.classList.add('active');
+        if (panelNowLetter) panelNowLetter.style.display = "block";
+    } else if (namaTab === 'apology') {
+        if (tabApologyLetter) tabApologyLetter.classList.add('active');
+        if (panelApologyLetter) panelApologyLetter.style.display = "block";
+    } else if (namaTab === 'capsule') {
+        if (tabCapsuleLetter) tabCapsuleLetter.classList.add('active');
+        if (panelCapsuleLetter) panelCapsuleLetter.style.display = "block";
+        perbaruiStatusKapsulWaktu();
+    }
+
+    if (letterBox) letterBox.scrollTop = 0;
+    if (letterProgress) letterProgress.style.width = "0%";
+}
+
+if (tabNowLetter) {
     tabNowLetter.addEventListener('click', (e) => {
         e.stopPropagation();
         getarLembut(12);
-        tabNowLetter.classList.add('active');
-        tabCapsuleLetter.classList.remove('active');
-        panelNowLetter.style.display = "block";
-        panelCapsuleLetter.style.display = "none";
-        if (letterBox) letterBox.scrollTop = 0;
+        pilihTabSurat('now');
     });
+}
 
+if (tabApologyLetter) {
+    tabApologyLetter.addEventListener('click', (e) => {
+        e.stopPropagation();
+        getarLembut(12);
+        pilihTabSurat('apology');
+    });
+}
+
+if (tabCapsuleLetter) {
     tabCapsuleLetter.addEventListener('click', (e) => {
         e.stopPropagation();
         getarLembut(15);
-        tabCapsuleLetter.classList.add('active');
-        tabNowLetter.classList.remove('active');
-        panelCapsuleLetter.style.display = "block";
-        panelNowLetter.style.display = "none";
-        perbaruiStatusKapsulWaktu();
-        if (letterBox) letterBox.scrollTop = 0;
+        pilihTabSurat('capsule');
     });
 }
 
@@ -901,6 +1071,7 @@ function tutupModalSurat() {
         envelopeStage.style.display = "flex";
     }
     if (letterBox) letterBox.style.display = "none";
+    pilihTabSurat('now');
 }
 
 if (letterBtn && letterModal && closeLetterBtn) {

@@ -126,33 +126,22 @@
             <p class="envelope-hint">Membuka surat untukmu...</p>
         </div>
 
-        <!-- Tahap 2: Lembaran Surat Tulisan Tangan & Tab Kapsul Waktu -->
+        <!-- Tahap 2: Lembaran Surat Tulisan Tangan, Permintaan Maaf & Kapsul Waktu -->
         <div id="letter-box" class="letter-box">
             <div id="letter-progress" class="letter-progress"></div>
             <span class="close-letter-btn">&times;</span>
 
-            <!-- Pengalih Tab Surat Sekarang vs Kapsul Waktu -->
+            <!-- Pengalih 3 Tab Surat -->
             <div class="letter-tabs">
                 <button id="tab-now-letter" class="letter-tab-btn active" type="button">Surat Untukmu 💌</button>
+                <button id="tab-apology-letter" class="letter-tab-btn" type="button">Permintaan Maaf 🤍</button>
                 <button id="tab-capsule-letter" class="letter-tab-btn" type="button">Kapsul Waktu 🔒</button>
             </div>
 
-            <!-- Konten Tab 1: Surat Cinta Utama + Auto-Detected Voice Note -->
+            <!-- Konten Tab 1: Surat Cinta Utama -->
             <div id="panel-now-letter">
-                <h3>Untuk Widia Nurasifa tercinta, 🌸</h3>
-                <div class="letter-content">
-                    <p>Hai Wid, lewat halaman web kecil ini, aku mau mengabadikan setiap jengkal tawa, senyuman, dan semua momen indah yang udah kita lalui bareng-bareng semenjak awal kenal sampai hari ini.</p>
-                    <p>Inget gak? Awal kenal dulu kamu tuh dingin dan cuek banget, kalau balas chat bisa lama banget. Tapi untungnya aku gak menyerah buat nge-chat kamu, hehe.</p>
-                    <p>Momen yang gak bakal aku lupain itu waktu tanggal 6 Mei 2026. Kamu baru balik mudik naik kereta dan sampai stasiun Jatinegara jam 1 malam. Karena aku khawatir kamu sendirian malam-malam, aku nekat nawarin buat jemput. Walau awalnya kamu menolak, akhirnya kamu mau juga. Foto pertama di dinding memori ini adalah foto yang kamu kirim malam itu buat ngasih tahu posisi kamu di stasiun, sebelum akhirnya aku anterin kamu sampai depan kost dengan aman. Sejak malam itu, kita makin dekat dan chat kita jadi makin intens.</p>
-                    <p>Sampai akhirnya di tanggal 14 Mei 2026, di Kopi Nako Kemang, aku memberanikan diri buat menyatakan perasaan dan ngajakin kamu pacaran. Waktu kamu terima, rasanya senang dan bahagia banget! Sekarang kita udah resmi jalan bareng.</p>
-                    <p>Aku bersyukur banget bisa kenal kamu. Kamu tuh cewek yang baik banget, kalem, saleha, dan gak pernah ngomong kasar—bener-bener sosok idaman yang bikin aku pengen banget buat halalin kamu dan nikah sama kamu suatu saat nanti, hehe.</p>
-                    <p>Seru banget kalau ingat semua perjalanan kita; keliling Jakarta naik motor, ke Blok M, nongkrong di kafe, sampai motoran melewati Jenderal Sudirman, HI, dan Monas. Terakhir, trip kita ke Bandung juga berkesan banget! Naik kereta bareng, makan Ayam Bu Imas, sewa motor buat jalan-jalan, main gokart yang seru abis, makan bubur ayam DPR, sampai berburu cireng racing.</p>
-                    <p>Paling lucu waktu kita ke Braga, foto box, makan es krim, dan makan cantik di Golden Pine. Kamu wajibin kita pakai dresscode hitam-hitam, padahal aku jarang banget pakai kemeja hitam, haha. Tapi hasilnya lucu banget dan banyak foto gemas kita di sana.</p>
-                    
-                    <p>Di balik semua kenangan manis ini, aku juga mau minta maaf ya, Wid... kalau dalam perjalanan hubungan kita, aku sering buat salah, bikin kamu kesel, kecewa, atau kurang paham sama perasaan kamu. Terima kasih banyak udah selalu sabar menghadapi aku. Aku berharap kita berdua bisa terus saling memaafkan lagi dan lagi, saling menguatkan, dan terus belajar memahami satu sama lain sampai nanti tujuan besar kita berdua terwujud—yaitu melangkah bersama sampai ke jenjang pernikahan. 💍✨</p>
-                    
-                    <p>Makasih ya Wid udah mau jadi bagian terindah dalam cerita hidupku. Ditunggu next trip kita ya, sayang. <i>I love you so much!</i> ❤️</p> 
-                </div>
+                <h3 id="surat-utama-judul"></h3>
+                <div id="surat-utama-isi" class="letter-content"></div>
 
                 <!-- Pemutar Pesan Suara Rahasia (Otomatis Muncul Jika lagu/voicenote.mp3 Tersedia) -->
                 <div id="voicenote-card" class="voicenote-card">
@@ -163,7 +152,13 @@
                 </div>
             </div>
 
-            <!-- Konten Tab 2: Kapsul Waktu Terkunci Hingga 1st Anniversary (14 Mei 2027) -->
+            <!-- Konten Tab 2: Surat Permintaan Maaf -->
+            <div id="panel-apology-letter" style="display: none;">
+                <h3 id="surat-maaf-judul"></h3>
+                <div id="surat-maaf-isi" class="letter-content"></div>
+            </div>
+
+            <!-- Konten Tab 3: Kapsul Waktu Terkunci Hingga 1st Anniversary (14 Mei 2027) -->
             <div id="panel-capsule-letter" class="capsule-panel">
                 <div id="capsule-locked-view" class="capsule-locked-view">
                     <div class="capsule-lock-icon">⏳🔒</div>
@@ -174,12 +169,8 @@
                 </div>
 
                 <div id="capsule-unlocked-view" class="capsule-unlocked-view">
-                    <h3>Selamat 1 Tahun Bersama, Widia! 💍🎉</h3>
-                    <div class="letter-content">
-                        <p>Kalau kamu sudah bisa membaca surat ini, artinya kita berhasil melewati 365 hari pertama perjalanan kita bersama. Terima kasih sudah tetap menggenggam tanganku melewati hari-hari baik maupun hari-hari sulit.</p>
-                        <p>Dari malam pertama di Stasiun Jatinegara, sore di Kopi Nako Kemang, sampai seluruh cerita di dinding memori ini—semuanya terasa semakin berarti karena dijalani bareng kamu.</p>
-                        <p>Semoga tahun-tahun berikutnya membawa kita semakin dekat menuju niat baik kita berdua. <i>Happy 1st Anniversary, sayang!</i> ❤️</p>
-                    </div>
+                    <h3 id="surat-kapsul-judul"></h3>
+                    <div id="surat-kapsul-isi" class="letter-content"></div>
                 </div>
             </div>
         </div>
@@ -345,6 +336,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="surat.js?v=2"></script>
+    <script src="script.js?v=6"></script>
 </body>
 </html>

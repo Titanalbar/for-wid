@@ -1,8 +1,9 @@
-const CACHE_NAME = 'our-memory-wall-v2';
+const CACHE_NAME = 'our-memory-wall-v3';
 const CORE_ASSETS = [
     './',
     './index.html',
     './style.css',
+    './surat.js',
     './script.js',
     './manifest.json'
 ];
