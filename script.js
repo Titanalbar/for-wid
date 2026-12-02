@@ -382,21 +382,15 @@ lightboxModal.addEventListener('touchend', (e) => {
 }, { passive: true });
 
 // ==========================================
-// 4. PLAYLIST LAGU LATAR (SHUFFLE ACAK) + EXTENDED FADE-IN + AUDIO DUCKING + MEDIA SESSION
+// 4. PLAYLIST LAGU LATAR OTOMATIS (JUDUL ASLI + SHUFFLE + FADE-IN + DUCKING)
 // ==========================================
-const players = [
-    document.getElementById('bg-music-1'),
-    document.getElementById('bg-music-2'),
-    document.getElementById('bg-music-3')
-].filter(Boolean);
+const GITHUB_USER = "Titanalbar";
+const GITHUB_REPO = "for-wid";
+const FOLDER_LAGU = "lagu";
 
-const daftarJudulLagu = [
-    "Lagu 1 - Melodi Untuk Widia 🎶",
-    "Lagu 2 - Cerita Kita Berdua 💖",
-    "Lagu 3 - Selamanya Bersamamu ✨"
-];
-
-let indeksLaguSekarang = players.length > 0 ? Math.floor(Math.random() * players.length) : 0;
+let players = [];
+let daftarJudulLagu = [];
+let indeksLaguSekarang = 0;
 let antreanAcakLagu = [];
 let riwayatLagu = [];
 let isFading = false;
@@ -405,16 +399,33 @@ let sedangMembacaSurat = false;
 let sedangPutarVoiceNote = false;
 let toastTimeout = null;
 let clickTimer = null;
+let antreanPutarSetelahMuat = false;
 
 const musicBtn = document.getElementById('music-btn');
-const musicIcon = musicBtn.querySelector('.music-icon');
+const musicIcon = musicBtn ? musicBtn.querySelector('.music-icon') : null;
 const musicToast = document.getElementById('music-toast');
+
+function formatJudulDariNamaFile(namaFile) {
+    const bersih = decodeURIComponent(namaFile)
+        .split('/')
+        .pop()
+        .replace(/\.[^/.]+$/, "") // Hapus ekstensi (.mp3, .m4a, dll)
+        .replace(/_/g, " ")
+        .trim();
+    return `${bersih} 🎶`;
+}
+
+function apakahFileMusikValid(namaFile) {
+    const lower = namaFile.toLowerCase();
+    const ekstensiValid = /\.(mp3|m4a|ogg|wav)$/i.test(lower);
+    const bukanVoiceNote = !lower.includes("voicenote");
+    return ekstensiValid && bukanVoiceNote;
+}
 
 function isiUlangAntreanAcak(kecualiIndeks = -1) {
     const kandidat = Array.from({ length: players.length }, (_, i) => i)
         .filter(i => players.length <= 1 || i !== kecualiIndeks);
 
-    // Acak urutan dengan Fisher-Yates Shuffle
     for (let i = kandidat.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [kandidat[i], kandidat[j]] = [kandidat[j], kandidat[i]];
@@ -433,7 +444,7 @@ function ambilIndeksLaguAcakBerikutnya() {
 function putarLaguAcakBerikutnya() {
     if (players.length === 0) return;
     riwayatLagu.push(indeksLaguSekarang);
-    if (riwayatLagu.length > 20) riwayatLagu.shift();
+    if (riwayatLagu.length > 30) riwayatLagu.shift();
 
     indeksLaguSekarang = ambilIndeksLaguAcakBerikutnya();
     eksekusiPutar(indeksLaguSekarang);
@@ -449,15 +460,12 @@ function putarLaguSebelumnya() {
     eksekusiPutar(indeksLaguSekarang);
 }
 
-// Siapkan antrean acak awal
-isiUlangAntreanAcak(indeksLaguSekarang);
-
 function perbaruiMediaSessionLockscreen(judulLagu, sedangPutar) {
     if (!('mediaSession' in navigator)) return;
 
     try {
         navigator.mediaSession.metadata = new MediaMetadata({
-            title: judulLagu.replace(/[^\w\s\-&().,!?']/g, '').trim() || "Melodi Untuk Widia",
+            title: judulLagu.replace(/🎶/g, '').trim() || "Melodi Untuk Widia",
             artist: "Titan & Widia ❤️",
             album: "Our Memory Wall",
             artwork: [
@@ -471,8 +479,10 @@ function perbaruiMediaSessionLockscreen(judulLagu, sedangPutar) {
             const activePlayer = players[indeksLaguSekarang];
             if (activePlayer && activePlayer.paused) {
                 activePlayer.play().then(() => {
-                    musicIcon.classList.add('playing');
-                    musicIcon.innerText = "💿";
+                    if (musicIcon) {
+                        musicIcon.classList.add('playing');
+                        musicIcon.innerText = "💿";
+                    }
                     transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
                     perbaruiMediaSessionLockscreen(daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia", true);
                 }).catch(() => {});
@@ -483,28 +493,25 @@ function perbaruiMediaSessionLockscreen(judulLagu, sedangPutar) {
             const activePlayer = players[indeksLaguSekarang];
             if (activePlayer && !activePlayer.paused) {
                 activePlayer.pause();
-                musicIcon.classList.remove('playing');
-                musicIcon.innerText = "🎵";
+                if (musicIcon) {
+                    musicIcon.classList.remove('playing');
+                    musicIcon.innerText = "🎵";
+                }
                 perbaruiMediaSessionLockscreen(daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia", false);
             }
         });
 
-        navigator.mediaSession.setActionHandler("previoustrack", () => {
-            putarLaguSebelumnya();
-        });
-
-        navigator.mediaSession.setActionHandler("nexttrack", () => {
-            putarLaguAcakBerikutnya();
-        });
+        navigator.mediaSession.setActionHandler("previoustrack", putarLaguSebelumnya);
+        navigator.mediaSession.setActionHandler("nexttrack", putarLaguAcakBerikutnya);
     } catch {
-        // Abaikan jika browser tidak mendukung penuh MediaMetadata
+        // Abaikan jika browser membatasi MediaMetadata
     }
 }
 
 function getTargetVolumeAktif() {
-    if (sedangPutarVoiceNote) return 0.01; // Backsound super pelan (1%) agar suara kamu dominan
-    if (sedangMembacaSurat) return 0.25;   // Volume baca surat (25%)
-    return 1.0;                            // Volume normal (100%)
+    if (sedangPutarVoiceNote) return 0.01;
+    if (sedangMembacaSurat) return 0.25;
+    return 1.0;
 }
 
 function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
@@ -516,8 +523,6 @@ function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
         const saatIni = parseFloat(player.volume);
         const selisih = volumeTujuan - saatIni;
         const sedangNaik = selisih > 0;
-
-        // Fade-in (naik) dibuat lambat & panjang (~6.5 detik dari 0 ke 1.0)
         const besarLangkah = sedangNaik ? 0.0085 : 0.02;
 
         if (Math.abs(selisih) <= besarLangkah) {
@@ -534,52 +539,97 @@ function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
 }
 
 function pasangListenerLaguSelesai(player) {
-    player.addEventListener('ended', function() {
+    player.addEventListener('ended', () => {
         putarLaguAcakBerikutnya();
     });
 }
 
-players.forEach(pasangListenerLaguSelesai);
+async function ambilDaftarFileLagu() {
+    const STORAGE_CACHE_LAGU = "widia_daftar_lagu_cache_v1";
+    const isLokal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
 
-async function deteksiLaguTambahanOtomatis() {
-    let nomorAwal = players.length + 1;
-    const batchLagu = 5;
-    let adaLaguBaru = false;
+    // 1. Jika dijalankan di VS Code Live Server lokal, baca isi folder lagu/ langsung
+    if (isLokal) {
+        try {
+            const resLokal = await fetch(`${FOLDER_LAGU}/`);
+            if (resLokal.ok) {
+                const html = await resLokal.text();
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const fileLokal = Array.from(doc.querySelectorAll("a"))
+                    .map(a => decodeURIComponent(a.getAttribute("href") || "").split("/").pop())
+                    .filter(nama => nama && apakahFileMusikValid(nama));
 
-    while (true) {
-        const daftarNomor = Array.from({ length: batchLagu }, (_, i) => nomorAwal + i);
-        const hasilCek = await Promise.all(daftarNomor.map(n => cekFileAda(`lagu/lagu${n}.mp3`)));
-
-        let berhenti = false;
-        for (let i = 0; i < hasilCek.length; i++) {
-            if (hasilCek[i]) {
-                const nomorLagu = daftarNomor[i];
-                const audioBaru = document.createElement('audio');
-                audioBaru.src = `lagu/lagu${nomorLagu}.mp3`;
-                audioBaru.preload = 'none';
-                document.body.appendChild(audioBaru);
-
-                pasangListenerLaguSelesai(audioBaru);
-                players.push(audioBaru);
-                daftarJudulLagu.push(`Lagu ${nomorLagu} - Kenangan Kita 🎶`);
-                adaLaguBaru = true;
-            } else {
-                berhenti = true;
-                break;
+                if (fileLokal.length > 0) {
+                    return [...new Set(fileLokal)];
+                }
             }
+        } catch {
+            // Lanjut ke GitHub API jika directory listing lokal tidak tersedia
         }
-
-        if (berhenti) break;
-        nomorAwal += batchLagu;
     }
 
-    // Masukkan lagu-lagu tambahan yang baru terdeteksi ke dalam antrean acak
-    if (adaLaguBaru) {
-        isiUlangAntreanAcak(indeksLaguSekarang);
+    // 2. Baca isi folder lagu/ langsung dari repository GitHub
+    try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_LAGU}`;
+        const resGit = await fetch(apiUrl, { headers: { Accept: "application/vnd.github.v3+json" } });
+        if (resGit.ok) {
+            const items = await resGit.json();
+            if (Array.isArray(items)) {
+                const fileGit = items
+                    .filter(item => item.type === "file" && apakahFileMusikValid(item.name))
+                    .map(item => item.name);
+
+                if (fileGit.length > 0) {
+                    localStorage.setItem(STORAGE_CACHE_LAGU, JSON.stringify(fileGit));
+                    return fileGit;
+                }
+            }
+        }
+    } catch {
+        // Gunakan cache cadangan jika sedang offline
+    }
+
+    // 3. Cadangan dari localStorage jika offline / rate-limit API
+    try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_LAGU) || "[]");
+        if (Array.isArray(cached) && cached.length > 0) {
+            return cached.filter(apakahFileMusikValid);
+        }
+    } catch {
+        // Abaikan error parsing cache
+    }
+
+    return [];
+}
+
+async function muatDaftarLaguOtomatis() {
+    const daftarNamaFile = await ambilDaftarFileLagu();
+    if (daftarNamaFile.length === 0) return;
+
+    players = [];
+    daftarJudulLagu = [];
+
+    daftarNamaFile.forEach((namaFile) => {
+        const audio = document.createElement('audio');
+        audio.src = `${FOLDER_LAGU}/${encodeURIComponent(namaFile)}`;
+        audio.preload = 'none';
+        document.body.appendChild(audio);
+
+        pasangListenerLaguSelesai(audio);
+        players.push(audio);
+        daftarJudulLagu.push(formatJudulDariNamaFile(namaFile));
+    });
+
+    indeksLaguSekarang = Math.floor(Math.random() * players.length);
+    isiUlangAntreanAcak(indeksLaguSekarang);
+
+    if (antreanPutarSetelahMuat) {
+        antreanPutarSetelahMuat = false;
+        eksekusiPutar(indeksLaguSekarang);
     }
 }
 
-deteksiLaguTambahanOtomatis();
+muatDaftarLaguOtomatis();
 
 function tampilkanToastLagu(teks) {
     if (!musicToast) return;
@@ -589,10 +639,15 @@ function tampilkanToastLagu(teks) {
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
         musicToast.classList.remove('show');
-    }, 3200);
+    }, 3400);
 }
 
 function eksekusiPutar(indeks) {
+    if (players.length === 0) {
+        antreanPutarSetelahMuat = true;
+        return;
+    }
+
     clearInterval(volumeFadeInterval);
     players.forEach(p => {
         if (p) { p.pause(); p.currentTime = 0; }
@@ -602,54 +657,62 @@ function eksekusiPutar(indeks) {
     if (activePlayer) {
         activePlayer.volume = 0;
         activePlayer.play().then(() => {
-            musicIcon.classList.add('playing');
-            musicIcon.innerText = "💿";
-            const judul = daftarJudulLagu[indeks] || `Lagu ${indeks + 1} - Kenangan Kita 🎶`;
-            tampilkanToastLagu(`Memutar (Acak): ${judul}`);
+            if (musicIcon) {
+                musicIcon.classList.add('playing');
+                musicIcon.innerText = "💿";
+            }
+            const judul = daftarJudulLagu[indeks] || "Melodi Untuk Widia 🎶";
+            tampilkanToastLagu(`Memutar: ${judul}`);
             perbaruiMediaSessionLockscreen(judul, true);
             transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
         }).catch(() => console.error("Autoplay safety triggered."));
     }
 }
 
-musicBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    getarLembut(15);
+if (musicBtn) {
+    musicBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        getarLembut(15);
 
-    if (clickTimer !== null) {
-        clearTimeout(clickTimer);
-        clickTimer = null;
-        isFading = false;
-        putarLaguAcakBerikutnya();
-        return;
-    }
-
-    clickTimer = setTimeout(() => {
-        clickTimer = null;
-        const activePlayer = players[indeksLaguSekarang];
-        if (!activePlayer) return;
-
-        if (activePlayer.paused) {
-            activePlayer.volume = 0;
-            activePlayer.play().then(() => {
-                musicIcon.classList.add('playing');
-                musicIcon.innerText = "💿";
-                const judul = daftarJudulLagu[indeksLaguSekarang] || `Lagu ${indeksLaguSekarang + 1} - Kenangan Kita 🎶`;
-                tampilkanToastLagu(`Memutar: ${judul}`);
-                perbaruiMediaSessionLockscreen(judul, true);
-                transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
-            }).catch(err => console.error(err));
-        } else {
-            tampilkanToastLagu("Musik dijeda ⏸️");
-            perbaruiMediaSessionLockscreen(daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia", false);
-            transisiVolumeHalus(activePlayer, 0, () => {
-                activePlayer.pause();
-                musicIcon.classList.remove('playing');
-                musicIcon.innerText = "🎵";
-            });
+        if (clickTimer !== null) {
+            clearTimeout(clickTimer);
+            clickTimer = null;
+            isFading = false;
+            putarLaguAcakBerikutnya();
+            return;
         }
-    }, 240);
-});
+
+        clickTimer = setTimeout(() => {
+            clickTimer = null;
+            const activePlayer = players[indeksLaguSekarang];
+            if (!activePlayer) return;
+
+            if (activePlayer.paused) {
+                activePlayer.volume = 0;
+                activePlayer.play().then(() => {
+                    if (musicIcon) {
+                        musicIcon.classList.add('playing');
+                        musicIcon.innerText = "💿";
+                    }
+                    const judul = daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia 🎶";
+                    tampilkanToastLagu(`Memutar: ${judul}`);
+                    perbaruiMediaSessionLockscreen(judul, true);
+                    transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
+                }).catch(err => console.error(err));
+            } else {
+                tampilkanToastLagu("Musik dijeda ⏸️");
+                perbaruiMediaSessionLockscreen(daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia", false);
+                transisiVolumeHalus(activePlayer, 0, () => {
+                    activePlayer.pause();
+                    if (musicIcon) {
+                        musicIcon.classList.remove('playing');
+                        musicIcon.innerText = "🎵";
+                    }
+                });
+            }
+        }, 240);
+    });
+}
 
 // ==========================================
 // 5. AMPLOP TERBUKA, SURAT CINTA, VOICE NOTE TERSEMBUNYI (450% BOOST + COMPRESSOR + FADE IN/OUT)
