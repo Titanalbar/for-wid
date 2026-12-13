@@ -55,3 +55,4 @@ Semoga tahun-tahun berikutnya membawa kita semakin dekat menuju niat baik kita b
         `
     }
 };
+window.LETTERS_DATA = DATA_SURAT;

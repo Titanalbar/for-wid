@@ -1,6 +1,6 @@
 # Our Memory Wall ❤️
 
-Galeri kenangan interaktif berbasis web (*Progressive Web App*) yang dibuat khusus untuk mengabadikan perjalanan cerita Titan & Widia.
+Galeri kenangan interaktif berbasis web (*Progressive Web App*) yang dibuat khusus untuk mengabadikan perjalanan cerita Titan & Widia Nurasifa.
 
 ## ✨ Fitur Utama
 - **Dynamic Memory Gallery:** Pemuatan foto otomatis dengan efek *blur-up lazy loading*, *lightbox zoom*, *Ken Burns slideshow*, dan *double-tap heart*.
@@ -11,17 +11,28 @@ Galeri kenangan interaktif berbasis web (*Progressive Web App*) yang dibuat khus
 - **Mini-Games Berdua:** 3 permainan interaktif (*Tangkap Hati*, *Puzzle Memori 3x3*, dan *Ular Pemakan Apel*).
 - **Offline PWA Support:** Dapat dipasang ke layar utama ponsel dan diakses secara *offline* melalui *Service Worker*.
 
-## 📁 Struktur Folder
+## 📁 Struktur Proyek
 ```text
 for-wid/
-├── foto/           # Koleksi foto galeri utama
-├── fotobox/        # Koleksi strip photobooth
-├── lagu/           # Playlist lagu latar & voicenote
-├── video/          # Video latar layar pembuka
-├── index.html      # Struktur halaman utama
-├── style.css       # Desain responsif & animasi
-├── script.js       # Logika galeri, audio, surat & mini-games
-├── surat.js        # Konten teks surat & kapsul waktu
-├── manifest.json   # Konfigurasi Progressive Web App (PWA)
-└── sw.js           # Service Worker untuk caching offline
+├── assets/
+│   ├── audio/              # Playlist lagu latar & voicenote
+│   ├── images/
+│   │   ├── gallery/        # Koleksi foto galeri utama
+│   │   └── photobooth/     # Koleksi strip fotobox
+│   └── video/              # Video latar layar pembuka
+├── css/
+│   └── style.css           # Desain responsif & animasi
+├── js/
+│   ├── data/
+│   │   └── letters.js      # Konten teks surat & kapsul waktu
+│   ├── audio.js            # Logika pemutar musik & auto-ducking
+│   ├── gallery.js          # Logika galeri utama, lightbox & fotobox
+│   ├── games.js            # Logika 3 mini-games interaktif
+│   ├── letters.js          # Logika amplop, surat & voice note
+│   └── main.js             # Konfigurasi global, counter & animasi halaman
+├── index.html              # Struktur halaman utama
+├── manifest.json           # Konfigurasi Progressive Web App (PWA)
+├── sw.js                   # Service Worker untuk caching offline
+├── migrate-assets.ps1      # Skrip bantu migrasi folder media lama (Windows)
+└── README.md               # Dokumentasi proyek
 ```

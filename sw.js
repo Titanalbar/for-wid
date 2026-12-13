@@ -1,10 +1,14 @@
-const CACHE_NAME = 'our-memory-wall-v8';
+const CACHE_NAME = 'our-memory-wall-pro-v1';
 const CORE_ASSETS = [
     './',
     './index.html',
-    './style.css?v=5',
-    './surat.js?v=2',
-    './script.js?v=10',
+    './css/style.css?v=1',
+    './js/data/letters.js?v=1',
+    './js/main.js?v=1',
+    './js/gallery.js?v=1',
+    './js/audio.js?v=1',
+    './js/letters.js?v=1',
+    './js/games.js?v=1',
     './manifest.json'
 ];
 
@@ -29,13 +33,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const req = event.request;
 
-    // Video dan lagu tetap dialirkan langsung tanpa membebani cache
-    if (req.method !== 'GET' || req.url.includes('/lagu/') || req.url.includes('/video/')) {
+    // Audio dan video tetap dialirkan langsung tanpa membebani cache
+    if (req.method !== 'GET' || req.url.includes('/assets/audio/') || req.url.includes('/assets/video/')) {
         return;
     }
 
-    // Simpan foto galeri & strip fotobox ke cache setelah pertama kali dimuat
-    if (req.url.includes('/foto/') || req.url.includes('/fotobox/')) {
+    // Simpan gambar galeri & photobooth ke cache setelah pertama kali dimuat
+    if (req.url.includes('/assets/images/')) {
         event.respondWith(
             caches.match(req).then((cachedPhoto) => {
                 if (cachedPhoto) return cachedPhoto;
