@@ -1,7 +1,13 @@
 const galleryContainer = document.getElementById('dinding-foto');
 const memoryBadge = document.getElementById('memory-badge');
-const jumlahFotoDasar = 187; // Jumlah foto dasar (indeks 0 sampai 186)
+const jumlahFotoDasar = 187; // Jumlah foto dasar cadangan (indeks 0 sampai 186)
 const NOMOR_WA_TITAN = "6287826936550";
+
+const GITHUB_USER = "Titanalbar";
+const GITHUB_REPO = "for-wid";
+const FOLDER_FOTO = "foto";
+const FOLDER_FOTOBOX = "fotobox";
+const FOLDER_LAGU = "lagu";
 
 // Daftarkan Service Worker untuk dukungan akses offline & ikon layar utama
 if ('serviceWorker' in navigator) {
@@ -45,12 +51,15 @@ const daftarCaption = [
 ];
 
 const galeriTampil = [];
-let galeriSiap = false;
 let sudahKlikMulai = false;
 
 // ==========================================
-// 1. PARALLEL BATCH AUTO-DISCOVERY + LIVE MEMORY COUNTER BADGE
+// 1. AUTO-DISCOVERY GALERI FOTO (BEBAS ERROR 404) + LIVE MEMORY COUNTER BADGE
 // ==========================================
+function apakahFileGambarValid(namaFile) {
+    return /\.(jpg|jpeg|png|webp|gif)$/i.test(namaFile);
+}
+
 async function cekFileAda(url) {
     try {
         const respon = await fetch(url, { method: 'HEAD' });
@@ -60,57 +69,73 @@ async function cekFileAda(url) {
     }
 }
 
-async function cekIndeksFotoAda(indeks) {
-    const kandidatUrl = [
-        `foto/foto (${indeks}).jpg`,
-        `foto/foto (${indeks}).jpeg`,
-        `foto/foto (${indeks}).JPG`,
-        `foto/foto  (${indeks}).jpg`,
-        `foto/foto  (${indeks}).jpeg`
-    ];
-    const hasil = await Promise.all(kandidatUrl.map(cekFileAda));
-    return hasil.some(Boolean);
-}
+async function ambilDaftarFileFoto() {
+    const STORAGE_CACHE_FOTO = "widia_daftar_foto_cache_v1";
+    const isLokal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
 
-async function deteksiTotalFotoOtomatis() {
-    let indeksAwal = jumlahFotoDasar;
-    const ukuranBatch = 15;
+    // 1. Baca isi folder foto/ langsung saat dijalankan di VS Code Live Server
+    if (isLokal) {
+        try {
+            const resLokal = await fetch(`${FOLDER_FOTO}/`);
+            if (resLokal.ok) {
+                const html = await resLokal.text();
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const fileLokal = Array.from(doc.querySelectorAll("a"))
+                    .map(a => decodeURIComponent(a.getAttribute("href") || "").split(/[\\/]/).pop())
+                    .filter(nama => nama && apakahFileGambarValid(nama));
 
-    while (true) {
-        const daftarIndeks = Array.from({ length: ukuranBatch }, (_, i) => indeksAwal + i);
-        const hasilBatch = await Promise.all(daftarIndeks.map(cekIndeksFotoAda));
-
-        const indeksKosongPertama = hasilBatch.indexOf(false);
-        if (indeksKosongPertama !== -1) {
-            return indeksAwal + indeksKosongPertama;
+                if (fileLokal.length > 0) {
+                    return [...new Set(fileLokal)];
+                }
+            }
+        } catch {
+            // Lanjut ke GitHub API
         }
-        indeksAwal += ukuranBatch;
     }
+
+    // 2. Baca daftar file langsung dari repository GitHub (tanpa menembak 404)
+    try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_FOTO}`;
+        const resGit = await fetch(apiUrl, { headers: { Accept: "application/vnd.github.v3+json" } });
+        if (resGit.ok) {
+            const items = await resGit.json();
+            if (Array.isArray(items)) {
+                const fileGit = items
+                    .filter(item => item.type === "file" && apakahFileGambarValid(item.name))
+                    .map(item => item.name);
+
+                if (fileGit.length > 0) {
+                    localStorage.setItem(STORAGE_CACHE_FOTO, JSON.stringify(fileGit));
+                    return fileGit;
+                }
+            }
+        }
+    } catch {
+        // Gunakan cache offline jika gagal
+    }
+
+    // 3. Cadangan dari localStorage
+    try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_FOTO) || "[]");
+        if (Array.isArray(cached) && cached.length > 0) {
+            return cached.filter(apakahFileGambarValid);
+        }
+    } catch {
+        // Abaikan error parsing cache
+    }
+
+    // 4. Cadangan terakhir jika offline total dan belum ada cache
+    return Array.from({ length: jumlahFotoDasar }, (_, i) => `foto (${i}).jpg`);
 }
 
 function muatSumberGambar(imgElement) {
     if (imgElement.dataset.dimuat === "true") return;
     imgElement.dataset.dimuat = "true";
 
-    const indeksFoto = imgElement.dataset.indeksFoto;
-    imgElement.src = `foto/foto (${indeksFoto}).jpg`;
+    const namaFile = imgElement.dataset.namaFile;
+    if (!namaFile) return;
 
-    let urutanCek = 1;
-    imgElement.onerror = function() {
-        if (urutanCek === 1) {
-            this.src = `foto/foto (${indeksFoto}).jpeg`;
-            urutanCek = 2;
-        } else if (urutanCek === 2) {
-            this.src = `foto/foto (${indeksFoto}).JPG`;
-            urutanCek = 3;
-        } else if (urutanCek === 3) {
-            this.src = `foto/foto  (${indeksFoto}).jpg`;
-            urutanCek = 4;
-        } else if (urutanCek === 4) {
-            this.src = `foto/foto  (${indeksFoto}).jpeg`;
-            urutanCek = 5;
-        }
-    };
+    imgElement.src = `${FOLDER_FOTO}/${encodeURIComponent(namaFile)}`;
 }
 
 function aktifkanPemuatanGambarViewport() {
@@ -130,29 +155,28 @@ function aktifkanPemuatanGambarViewport() {
 }
 
 async function inisialisasiGaleri() {
-    const totalFotoSekarang = await deteksiTotalFotoOtomatis();
+    const daftarFileFoto = await ambilDaftarFileFoto();
     if (memoryBadge) {
-        memoryBadge.innerText = `${totalFotoSekarang} Momen Tersimpan & Terus Bertambah 📸`;
+        memoryBadge.innerText = `${daftarFileFoto.length} Momen Tersimpan & Terus Bertambah 📸`;
     }
 
-    const urutanFoto = Array.from({ length: totalFotoSekarang }, (_, index) => index);
-
-    for (let i = urutanFoto.length - 1; i > 0; i--) {
+    const daftarAcak = [...daftarFileFoto];
+    for (let i = daftarAcak.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [urutanFoto[i], urutanFoto[j]] = [urutanFoto[j], urutanFoto[i]];
+        [daftarAcak[i], daftarAcak[j]] = [daftarAcak[j], daftarAcak[i]];
     }
 
-    urutanFoto.forEach((indeksFoto, posisiTampil) => {
+    daftarAcak.forEach((namaFile, posisiTampil) => {
         const captionAcak = daftarCaption[Math.floor(Math.random() * daftarCaption.length)];
         
         const galleryItem = document.createElement('div');
         galleryItem.className = 'gallery-item';
 
         const imgElement = document.createElement('img');
-        imgElement.alt = `Momen Kita ${indeksFoto}`;
+        imgElement.alt = `Momen Kita ${posisiTampil + 1}`;
         imgElement.className = 'blur-load';
         imgElement.decoding = 'async';
-        imgElement.dataset.indeksFoto = indeksFoto;
+        imgElement.dataset.namaFile = namaFile;
         
         imgElement.onload = function() {
             this.classList.add('loaded');
@@ -165,7 +189,7 @@ async function inisialisasiGaleri() {
         galleryItem.appendChild(imgElement);
         galleryItem.appendChild(captionElement);
         
-        galeriTampil.push({ img: imgElement, caption: captionAcak });
+        galeriTampil.push({ img: imgElement, caption: captionAcak, namaFile });
 
         galleryItem.addEventListener('click', function() {
             getarLembut(12);
@@ -176,7 +200,6 @@ async function inisialisasiGaleri() {
     });
 
     aktifkanPemuatanGambarViewport();
-    galeriSiap = true;
     if (sudahKlikMulai) {
         aktifkanScrollReveal();
     }
@@ -230,7 +253,7 @@ const lightboxCaption = document.getElementById('lightbox-caption');
 const lightboxDownloadBtn = document.getElementById('lightbox-download-btn');
 const slideshowBtn = document.getElementById('slideshow-btn');
 const doubleTapHeart = document.getElementById('double-tap-heart');
-const closeBtn = document.querySelector('.close-btn');
+const closeBtn = lightboxModal ? lightboxModal.querySelector('.close-btn') : null;
 const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
 
@@ -256,13 +279,13 @@ function bukaLightbox(indeks) {
         lightboxImg.classList.add('ken-burns');
     }
 
-    const urlFoto = itemTerpilih.img.src || `foto/foto (${itemTerpilih.img.dataset.indeksFoto}).jpg`;
+    const urlFoto = itemTerpilih.img.src || `${FOLDER_FOTO}/${encodeURIComponent(itemTerpilih.namaFile)}`;
     lightboxImg.src = urlFoto;
     lightboxCaption.innerText = `${itemTerpilih.caption} (${indeksLightboxSekarang + 1}/${galeriTampil.length})`;
     
     if (lightboxDownloadBtn) {
         lightboxDownloadBtn.href = urlFoto;
-        lightboxDownloadBtn.setAttribute('download', `Momen-Widia-Tan-${indeksLightboxSekarang + 1}.jpg`);
+        lightboxDownloadBtn.setAttribute('download', `Momen-Widia-Titan-${indeksLightboxSekarang + 1}.jpg`);
     }
 }
 
@@ -384,16 +407,11 @@ lightboxModal.addEventListener('touchend', (e) => {
 // ==========================================
 // 4. PLAYLIST LAGU LATAR OTOMATIS (JUDUL ASLI + SHUFFLE + FADE-IN + DUCKING)
 // ==========================================
-const GITHUB_USER = "Titanalbar";
-const GITHUB_REPO = "for-wid";
-const FOLDER_LAGU = "lagu";
-
 let players = [];
 let daftarJudulLagu = [];
 let indeksLaguSekarang = 0;
 let antreanAcakLagu = [];
 let riwayatLagu = [];
-let isFading = false;
 let volumeFadeInterval = null;
 let sedangMembacaSurat = false;
 let sedangPutarVoiceNote = false;
@@ -407,7 +425,7 @@ const musicToast = document.getElementById('music-toast');
 
 function formatJudulDariNamaFile(namaFile) {
     const bersih = decodeURIComponent(namaFile)
-        .split('/')
+        .split(/[\\/]/)
         .pop()
         .replace(/\.[^/.]+$/, "") // Hapus ekstensi (.mp3, .m4a, dll)
         .replace(/_/g, " ")
@@ -517,7 +535,6 @@ function getTargetVolumeAktif() {
 function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
     if (!player) return;
     clearInterval(volumeFadeInterval);
-    isFading = true;
 
     volumeFadeInterval = setInterval(() => {
         const saatIni = parseFloat(player.volume);
@@ -529,7 +546,6 @@ function transisiVolumeHalus(player, volumeTujuan, onSelesai = null) {
             player.volume = volumeTujuan;
             clearInterval(volumeFadeInterval);
             volumeFadeInterval = null;
-            isFading = false;
             if (onSelesai) onSelesai();
         } else {
             const langkah = sedangNaik ? besarLangkah : -besarLangkah;
@@ -545,10 +561,10 @@ function pasangListenerLaguSelesai(player) {
 }
 
 async function ambilDaftarFileLagu() {
-    const STORAGE_CACHE_LAGU = "widia_daftar_lagu_cache_v1";
+    const STORAGE_CACHE_LAGU = "widia_daftar_lagu_cache_v2";
     const isLokal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
 
-    // 1. Jika dijalankan di VS Code Live Server lokal, baca isi folder lagu/ langsung
+    // 1. Baca isi folder lagu/ langsung saat dijalankan di VS Code Live Server
     if (isLokal) {
         try {
             const resLokal = await fetch(`${FOLDER_LAGU}/`);
@@ -556,7 +572,7 @@ async function ambilDaftarFileLagu() {
                 const html = await resLokal.text();
                 const doc = new DOMParser().parseFromString(html, "text/html");
                 const fileLokal = Array.from(doc.querySelectorAll("a"))
-                    .map(a => decodeURIComponent(a.getAttribute("href") || "").split("/").pop())
+                    .map(a => decodeURIComponent(a.getAttribute("href") || "").split(/[\\/]/).pop())
                     .filter(nama => nama && apakahFileMusikValid(nama));
 
                 if (fileLokal.length > 0) {
@@ -586,10 +602,10 @@ async function ambilDaftarFileLagu() {
             }
         }
     } catch {
-        // Gunakan cache cadangan jika sedang offline
+        // Gunakan cache cadangan jika sedang offline / rate-limit
     }
 
-    // 3. Cadangan dari localStorage jika offline / rate-limit API
+    // 3. Cadangan dari localStorage
     try {
         const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_LAGU) || "[]");
         if (Array.isArray(cached) && cached.length > 0) {
@@ -614,6 +630,10 @@ async function muatDaftarLaguOtomatis() {
         audio.src = `${FOLDER_LAGU}/${encodeURIComponent(namaFile)}`;
         audio.preload = 'none';
         document.body.appendChild(audio);
+
+        audio.addEventListener('error', () => {
+            if (players.length > 1) putarLaguAcakBerikutnya();
+        });
 
         pasangListenerLaguSelesai(audio);
         players.push(audio);
@@ -665,7 +685,7 @@ function eksekusiPutar(indeks) {
             tampilkanToastLagu(`Memutar: ${judul}`);
             perbaruiMediaSessionLockscreen(judul, true);
             transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
-        }).catch(() => console.error("Autoplay safety triggered."));
+        }).catch(() => {});
     }
 }
 
@@ -677,7 +697,6 @@ if (musicBtn) {
         if (clickTimer !== null) {
             clearTimeout(clickTimer);
             clickTimer = null;
-            isFading = false;
             putarLaguAcakBerikutnya();
             return;
         }
@@ -698,7 +717,7 @@ if (musicBtn) {
                     tampilkanToastLagu(`Memutar: ${judul}`);
                     perbaruiMediaSessionLockscreen(judul, true);
                     transisiVolumeHalus(activePlayer, getTargetVolumeAktif());
-                }).catch(err => console.error(err));
+                }).catch(() => {});
             } else {
                 tampilkanToastLagu("Musik dijeda ⏸️");
                 perbaruiMediaSessionLockscreen(daftarJudulLagu[indeksLaguSekarang] || "Melodi Untuk Widia", false);
@@ -716,56 +735,6 @@ if (musicBtn) {
 
 // ==========================================
 // 5. AMPLOP TERBUKA, SURAT CINTA, VOICE NOTE TERSEMBUNYI (450% BOOST + COMPRESSOR + FADE IN/OUT)
-// ==========================================
-function muatIsiSuratDariFile() {
-    if (typeof DATA_SURAT === 'undefined') return;
-
-    const renderParagraf = (teksMentah, elemenTujuan) => {
-        if (!elemenTujuan || !teksMentah) return;
-        elemenTujuan.innerHTML = "";
-
-        teksMentah
-            .trim()
-            .split(/\n\s*\n/)
-            .forEach((paragraf) => {
-                const p = document.createElement('p');
-                const amanHtml = paragraf
-                    .trim()
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;")
-                    .replace(/\*(.*?)\*/g, "<i>$1</i>");
-                p.innerHTML = amanHtml;
-                elemenTujuan.appendChild(p);
-            });
-    };
-
-    const judulUtamaEl = document.getElementById('surat-utama-judul');
-    const isiUtamaEl = document.getElementById('surat-utama-isi');
-    if (DATA_SURAT.suratUtama) {
-        if (judulUtamaEl) judulUtamaEl.innerText = DATA_SURAT.suratUtama.judul;
-        renderParagraf(DATA_SURAT.suratUtama.isi, isiUtamaEl);
-    }
-
-    const judulMaafEl = document.getElementById('surat-maaf-judul');
-    const isiMaafEl = document.getElementById('surat-maaf-isi');
-    if (DATA_SURAT.permintaanMaaf) {
-        if (judulMaafEl) judulMaafEl.innerText = DATA_SURAT.permintaanMaaf.judul;
-        renderParagraf(DATA_SURAT.permintaanMaaf.isi, isiMaafEl);
-    }
-
-    const judulKapsulEl = document.getElementById('surat-kapsul-judul');
-    const isiKapsulEl = document.getElementById('surat-kapsul-isi');
-    if (DATA_SURAT.kapsulWaktu) {
-        if (judulKapsulEl) judulKapsulEl.innerText = DATA_SURAT.kapsulWaktu.judul;
-        renderParagraf(DATA_SURAT.kapsulWaktu.isi, isiKapsulEl);
-    }
-}
-
-muatIsiSuratDariFile();
-
-// ==========================================
-// 13. RENDER ISI SURAT DARI surat.js
 // ==========================================
 function muatIsiSuratDariFile() {
     if (typeof DATA_SURAT === 'undefined') return;
@@ -1658,7 +1627,7 @@ if (startBtn && welcomeOverlay) {
 }
 
 // ==========================================
-// 12. POJOK GAME BERDUA: TANGKAP HATI & PUZZLE FOTO 5x5
+// 12. POJOK GAME BERDUA: TANGKAP HATI, PUZZLE 3x3 & ULAR APEL
 // ==========================================
 const openGameBtn = document.getElementById('open-game-btn');
 const loveGameModal = document.getElementById('love-game-modal');
@@ -1944,7 +1913,7 @@ if (gameCanvas && loveGameModal) {
     if (restartLoveGameBtn) restartLoveGameBtn.addEventListener('click', mulaiPermainanTangkapHati);
 }
 
-// --- BAGIAN B: PUZZLE FOTO 5x5 ---
+// --- BAGIAN B: PUZZLE FOTO 3x3 ---
 const puzzleGridEl = document.getElementById('puzzle-grid');
 const puzzleMovesEl = document.getElementById('puzzle-moves');
 const puzzleTimerEl = document.getElementById('puzzle-timer');
@@ -1958,7 +1927,7 @@ const puzzleRewardMsgEl = document.getElementById('puzzle-reward-msg');
 const puzzleNextBtn = document.getElementById('puzzle-next-btn');
 const sharePuzzleWaBtn = document.getElementById('share-puzzle-wa-btn');
 
-const UKURAN_PUZZLE = 3; // 3x3 = 9 kotak (0..7 potongan foto, 8 = kosong)
+const UKURAN_PUZZLE = 3;
 const TOTAL_KOTAK_PUZZLE = UKURAN_PUZZLE * UKURAN_PUZZLE;
 const STORAGE_KEY_PUZZLE_BEST = 'widia_puzzle_3x3_best_moves';
 
@@ -1995,7 +1964,7 @@ function pilihUrlFotoPuzzleAcak() {
         indeksFotoPuzzleTerakhir = kandidatIdx;
         const item = galeriTampil[kandidatIdx];
         muatSumberGambar(item.img);
-        return item.img.src || `foto/foto (${item.img.dataset.indeksFoto}).jpg`;
+        return item.img.src || `${FOLDER_FOTO}/${encodeURIComponent(item.namaFile)}`;
     }
     const acakDasar = Math.floor(Math.random() * jumlahFotoDasar);
     return `foto/foto (${acakDasar}).jpg`;
@@ -2019,7 +1988,6 @@ function acakPapanPuzzleValid() {
     let posisiKosong = TOTAL_KOTAK_PUZZLE - 1;
     let posisiSebelumnya = -1;
 
-    // 140 langkah acak valid dari posisi selesai agar dijamin 100% bisa diselesaikan
     for (let i = 0; i < 140; i++) {
         const kandidat = dapatTetanggaKosong(posisiKosong).filter(pos => pos !== posisiSebelumnya);
         const pilihan = kandidat[Math.floor(Math.random() * kandidat.length)];
@@ -2079,7 +2047,6 @@ function klikPotonganPuzzle(posisiKlik) {
     const barisKosong = Math.floor(posisiKosong / UKURAN_PUZZLE);
     const kolomKosong = posisiKosong % UKURAN_PUZZLE;
 
-    // Mendukung geser 1 kotak maupun geser berantai dalam 1 baris / 1 kolom yang sama
     if (barisKlik === barisKosong && kolomKlik !== kolomKosong) {
         const arah = kolomKlik < kolomKosong ? -1 : 1;
         for (let k = kolomKosong; k !== kolomKlik; k += arah) {
@@ -2189,7 +2156,7 @@ if (puzzleNextBtn) {
     });
 }
 
-// --- BAGIAN C: GAME ULAR APEL (SMOOTH 60FPS + CORAK ULAR MODERN) ---
+// --- BAGIAN C: GAME ULAR APEL ---
 const snakeCanvas = document.getElementById('snake-game-canvas');
 const snakeScoreEl = document.getElementById('snake-score');
 const snakeLengthEl = document.getElementById('snake-length');
@@ -2275,7 +2242,6 @@ if (snakeCanvas) {
     }
 
     function renderUlarMulus(progres) {
-        // 1. Latar papan kotak-kotak lembut
         for (let r = 0; r < GRID_SIZE; r++) {
             for (let c = 0; c < GRID_SIZE; c++) {
                 sCtx.fillStyle = (r + c) % 2 === 0 ? "#fff5f7" : "#ffe8ee";
@@ -2283,7 +2249,6 @@ if (snakeCanvas) {
             }
         }
 
-        // 2. Gambar apel / makanan
         sCtx.font = "16px Arial";
         sCtx.textAlign = "center";
         sCtx.textBaseline = "middle";
@@ -2295,11 +2260,9 @@ if (snakeCanvas) {
 
         if (tubuhUlar.length === 0) return;
 
-        // 3. Susun titik jalur dari EKOR ke KEPALA dengan mempertahankan titik sudut tikungan
         const titikGrid = [];
         const idxEkor = tubuhUlar.length - 1;
 
-        // Titik ujung ekor meluncur halus dari posisi lama ke posisi baru
         const ekorAsal = tubuhSebelumnya[idxEkor] || tubuhUlar[idxEkor];
         const ekorTarget = tubuhUlar[idxEkor];
         titikGrid.push({
@@ -2307,12 +2270,10 @@ if (snakeCanvas) {
             y: interpolasiKoordinat(ekorAsal.y, ekorTarget.y, progres)
         });
 
-        // Titik-titik badan di tengah tetap berada tepat di pusat kotak tikungan
         for (let i = idxEkor; i >= 1; i--) {
             titikGrid.push({ x: tubuhUlar[i].x, y: tubuhUlar[i].y });
         }
 
-        // Titik kepala meluncur halus dari leher (tubuhUlar[1]) menuju target kepala (tubuhUlar[0])
         const kepalaAsal = tubuhSebelumnya[0] || tubuhUlar[0];
         const kepalaTarget = tubuhUlar[0];
         titikGrid.push({
@@ -2332,7 +2293,6 @@ if (snakeCanvas) {
             return Math.hypot(pt.px - prev.px, pt.py - prev.py) > 0.5;
         });
 
-        // Pisahkan jalur saat ular menembus dinding agar garis tidak menyilang layar
         const potonganJalur = [];
         let jalurSaatIni = [];
         for (let i = 0; i < titikBadan.length; i++) {
@@ -2348,7 +2308,6 @@ if (snakeCanvas) {
         }
         if (jalurSaatIni.length > 0) potonganJalur.push(jalurSaatIni);
 
-        // Helper menggambar kurva Bezier mulus di setiap tikungan
         function traceKurvaHalus(jalur) {
             sCtx.beginPath();
             sCtx.moveTo(jalur[0].px, jalur[0].py);
@@ -2367,7 +2326,6 @@ if (snakeCanvas) {
             sCtx.lineTo(terakhir.px, terakhir.py);
         }
 
-        // 4. Gambar tubuh menyambung dengan tikungan melengkung & corak sisik
         sCtx.save();
         sCtx.lineCap = "round";
         sCtx.lineJoin = "round";
@@ -2383,19 +2341,16 @@ if (snakeCanvas) {
 
             const tebalBadan = CELL_PX * 0.78;
 
-            // Outline gelap lembut
             traceKurvaHalus(jalur);
             sCtx.strokeStyle = "#b8234c";
             sCtx.lineWidth = tebalBadan + 2.8;
             sCtx.stroke();
 
-            // Warna utama tubuh ular
             traceKurvaHalus(jalur);
             sCtx.strokeStyle = "#ff6b93";
             sCtx.lineWidth = tebalBadan;
             sCtx.stroke();
 
-            // Corak belang sisik di punggung ular
             sCtx.save();
             traceKurvaHalus(jalur);
             sCtx.setLineDash([6, 8]);
@@ -2406,7 +2361,6 @@ if (snakeCanvas) {
         });
         sCtx.restore();
 
-        // 5. Gambar kepala ular, lidah bercabang & mata menghadap arah gerak
         const kepala = titikBadan[titikBadan.length - 1];
         if (kepala) {
             let dxKepala = kepalaTarget.x - kepalaAsal.x;
@@ -2666,5 +2620,193 @@ if (closeGameBtn) closeGameBtn.addEventListener('click', tutupModalGame);
 if (loveGameModal) {
     loveGameModal.addEventListener('click', (e) => {
         if (e.target === loveGameModal) tutupModalGame();
+    });
+}
+
+// ==========================================
+// 13. KOLEKSI FOTOBOX OTOMATIS (FOLDER fotobox/)
+// ==========================================
+const fotoboxBtn = document.getElementById('fotobox-btn');
+const fotoboxModal = document.getElementById('fotobox-modal');
+const closeFotoboxBtn = document.getElementById('close-fotobox-btn');
+const fotoboxGrid = document.getElementById('fotobox-grid');
+
+const fotoboxZoomModal = document.getElementById('fotobox-zoom-modal');
+const closeFotoboxZoom = document.getElementById('close-fotobox-zoom');
+const fotoboxZoomImg = document.getElementById('fotobox-zoom-img');
+const fotoboxZoomCaption = document.getElementById('fotobox-zoom-caption');
+const fotoboxDownloadBtn = document.getElementById('fotobox-download-btn');
+
+let daftarFotoboxSudahDimuat = false;
+
+function formatLabelFotobox(namaFile) {
+    return decodeURIComponent(namaFile)
+        .split(/[\\/]/)
+        .pop()
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[_-]+/g, " ")
+        .trim() || "Momen Fotobox ✨";
+}
+
+async function cekKandidatFotobox(indeks) {
+    const ekstensiList = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG'];
+    for (const ext of ekstensiList) {
+        const namaFile = `fotobox (${indeks}).${ext}`;
+        const ada = await cekFileAda(`${FOLDER_FOTOBOX}/${encodeURIComponent(namaFile)}`);
+        if (ada) return namaFile;
+    }
+    return null;
+}
+
+async function ambilDaftarFileFotobox() {
+    const STORAGE_CACHE_FOTOBOX = "widia_daftar_fotobox_cache_v2";
+    const isLokal = window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+
+    // 1. Coba baca daftar folder langsung jika di server lokal
+    if (isLokal) {
+        try {
+            const resLokal = await fetch(`${FOLDER_FOTOBOX}/`);
+            if (resLokal.ok) {
+                const html = await resLokal.text();
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const fileLokal = Array.from(doc.querySelectorAll("a"))
+                    .map(a => decodeURIComponent(a.getAttribute("href") || "").split(/[\\/]/).pop())
+                    .filter(nama => nama && apakahFileGambarValid(nama));
+
+                if (fileLokal.length > 0) {
+                    return [...new Set(fileLokal)];
+                }
+            }
+        } catch {
+            // Lanjut ke GitHub API / deteksi berurutan
+        }
+    }
+
+    // 2. Baca isi folder fotobox/ dari GitHub API
+    try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${FOLDER_FOTOBOX}`;
+        const resGit = await fetch(apiUrl, { headers: { Accept: "application/vnd.github.v3+json" } });
+        if (resGit.ok) {
+            const items = await resGit.json();
+            if (Array.isArray(items)) {
+                const fileGit = items
+                    .filter(item => item.type === "file" && apakahFileGambarValid(item.name))
+                    .map(item => item.name);
+
+                if (fileGit.length > 0) {
+                    localStorage.setItem(STORAGE_CACHE_FOTOBOX, JSON.stringify(fileGit));
+                    return fileGit;
+                }
+            }
+        }
+    } catch {
+        // Lanjut ke deteksi berurutan / cache
+    }
+
+    // 3. Deteksi berurutan jika API tidak tersedia
+    const hasilUrut = [];
+    let indeks = 1;
+    while (indeks <= 50) {
+        const ketemu = await cekKandidatFotobox(indeks);
+        if (!ketemu) break;
+        hasilUrut.push(ketemu);
+        indeks++;
+    }
+    if (hasilUrut.length > 0) {
+        localStorage.setItem(STORAGE_CACHE_FOTOBOX, JSON.stringify(hasilUrut));
+        return hasilUrut;
+    }
+
+    // 4. Cadangan dari localStorage
+    try {
+        const cached = JSON.parse(localStorage.getItem(STORAGE_CACHE_FOTOBOX) || "[]");
+        if (Array.isArray(cached) && cached.length > 0) {
+            return cached.filter(apakahFileGambarValid);
+        }
+    } catch {
+        // Abaikan
+    }
+
+    return [];
+}
+
+function bukaZoomFotobox(urlFoto, label) {
+    if (!fotoboxZoomModal || !fotoboxZoomImg) return;
+    getarLembut(12);
+    fotoboxZoomImg.src = urlFoto;
+    if (fotoboxZoomCaption) fotoboxZoomCaption.innerText = `${label} 🎞️`;
+    if (fotoboxDownloadBtn) {
+        fotoboxDownloadBtn.href = urlFoto;
+        fotoboxDownloadBtn.setAttribute('download', `Fotobox-Widia-Titan-${label}.jpg`);
+    }
+    fotoboxZoomModal.style.display = "block";
+}
+
+async function muatGaleriFotobox() {
+    if (!fotoboxGrid) return;
+    const daftarFile = await ambilDaftarFileFotobox();
+
+    if (daftarFile.length === 0) {
+        fotoboxGrid.innerHTML = `<p class="fotobox-empty-msg">Belum ada foto di folder <b>fotobox/</b>. Tambahkan strip fotobox kita di sana ya! 📸</p>`;
+        return;
+    }
+
+    fotoboxGrid.innerHTML = "";
+    daftarFile.forEach((namaFile) => {
+        const urlFoto = `${FOLDER_FOTOBOX}/${encodeURIComponent(namaFile)}`;
+        const label = formatLabelFotobox(namaFile);
+
+        const card = document.createElement('div');
+        card.className = 'fotobox-strip-card';
+
+        const img = document.createElement('img');
+        img.src = urlFoto;
+        img.alt = label;
+        img.loading = 'lazy';
+
+        const caption = document.createElement('div');
+        caption.className = 'fotobox-strip-label';
+        caption.innerText = label;
+
+        card.appendChild(img);
+        card.appendChild(caption);
+
+        card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            bukaZoomFotobox(urlFoto, label);
+        });
+
+        fotoboxGrid.appendChild(card);
+    });
+
+    daftarFotoboxSudahDimuat = true;
+}
+
+if (fotoboxBtn && fotoboxModal) {
+    fotoboxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        getarLembut(16);
+        fotoboxModal.style.display = "flex";
+        if (!daftarFotoboxSudahDimuat) {
+            muatGaleriFotobox();
+        }
+    });
+}
+
+if (closeFotoboxBtn && fotoboxModal) {
+    closeFotoboxBtn.addEventListener('click', () => {
+        fotoboxModal.style.display = "none";
+    });
+    fotoboxModal.addEventListener('click', (e) => {
+        if (e.target === fotoboxModal) fotoboxModal.style.display = "none";
+    });
+}
+
+if (closeFotoboxZoom && fotoboxZoomModal) {
+    closeFotoboxZoom.addEventListener('click', () => {
+        fotoboxZoomModal.style.display = "none";
+    });
+    fotoboxZoomModal.addEventListener('click', (e) => {
+        if (e.target === fotoboxZoomModal) fotoboxZoomModal.style.display = "none";
     });
 }

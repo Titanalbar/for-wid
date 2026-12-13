@@ -462,7 +462,7 @@ body {
 #back-to-top {
     display: none;
     position: fixed;
-    bottom: 150px; 
+    bottom: 212px; 
     right: 25px;
     z-index: 998;
     
@@ -717,10 +717,6 @@ body {
 /* Pemutar Pesan Suara Rahasia di Dalam Surat (Tersembunyi agar surat murni tulisan) */
 .voicenote-card {
     display: none !important;
-}
-
-.voicenote-card.hidden {
-    display: none;
 }
 
 .voicenote-header {
@@ -1237,14 +1233,14 @@ body {
     .milestone-chip { font-size: 0.8rem; padding: 7px 13px; }
     
     #back-to-top { 
-        bottom: 130px; 
+        bottom: 182px; 
         right: 15px; 
         width: 45px;
         height: 45px;
     }
 }
 /* ==========================================
-   POJOK GAME BERDUA: TANGKAP HATI & PUZZLE 5x5
+   POJOK GAME BERDUA: TANGKAP HATI, PUZZLE 3x3 & ULAR APEL
    ========================================== */
 .floating-game-btn {
     position: fixed;
@@ -1315,7 +1311,7 @@ body {
 .game-tabs {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     margin: 2px 28px 12px 0;
 }
 
@@ -1325,8 +1321,8 @@ body {
     background: #ffffff;
     color: #b83258;
     border-radius: 999px;
-    padding: 7px 10px;
-    font-size: 0.82rem;
+    padding: 7px 6px;
+    font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1583,16 +1579,7 @@ body {
 .game-wa-btn:active {
     transform: scale(0.96);
 }
-/* Penyesuaian 3 Tab & Game Ular Apel */
-.game-tabs {
-    gap: 6px;
-}
-
-.game-tab-btn {
-    padding: 7px 6px;
-    font-size: 0.76rem;
-}
-
+/* Game Ular Apel */
 .snake-canvas-wrapper {
     position: relative;
     width: 100%;
@@ -1643,4 +1630,120 @@ body {
 .dpad-btn:active {
     transform: scale(0.93);
     background: #ffe0e9;
+}
+
+/* =======================================================
+   KOLEKSI FOTOBOX KITA (PHOTOBOOTH STRIP GALLERY)
+   ======================================================= */
+.fotobox-box {
+    background-color: #fffbf7;
+    background-image: radial-gradient(circle at top right, rgba(255, 218, 204, 0.4), transparent 55%);
+    padding: 36px 24px 28px;
+    width: 95%;
+    max-width: 760px;
+    border-radius: 20px;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.32);
+    position: relative;
+    margin: auto;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+    animation: zoomMasukFoto 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fotobox-header {
+    text-align: center;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed rgba(107, 83, 78, 0.25);
+}
+
+.fotobox-badge {
+    display: inline-block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #8c736d;
+    background-color: rgba(107, 83, 78, 0.08);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+}
+
+.fotobox-header h3 {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #6b534e;
+    font-size: 1.65rem;
+    margin-bottom: 6px;
+}
+
+.fotobox-header p {
+    font-size: 0.88rem;
+    color: #8c736d;
+    font-style: italic;
+}
+
+.fotobox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.fotobox-strip-card {
+    background: #ffffff;
+    padding: 10px 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(107, 83, 78, 0.14);
+    box-shadow: 0 6px 18px rgba(107, 83, 78, 0.1);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.25s ease;
+}
+
+.fotobox-strip-card:hover {
+    transform: translateY(-5px) rotate(-1deg);
+    box-shadow: 0 12px 26px rgba(107, 83, 78, 0.18);
+}
+
+.fotobox-strip-card img {
+    width: 100%;
+    height: auto;
+    max-height: 360px;
+    object-fit: contain;
+    border-radius: 6px;
+    background-color: #f7f1ea;
+    display: block;
+}
+
+.fotobox-strip-label {
+    margin-top: 10px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #6b534e;
+    line-height: 1.2;
+}
+
+.fotobox-empty-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: #8c736d;
+    font-style: italic;
+    padding: 28px 10px;
+}
+
+#fotobox-zoom-modal {
+    z-index: 10020;
+}
+
+@media (max-width: 600px) {
+    .fotobox-box {
+        padding: 32px 14px 22px;
+    }
+    .fotobox-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .fotobox-strip-card {
+        padding: 7px 7px 11px;
+    }
 }
