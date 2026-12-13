@@ -1532,39 +1532,105 @@ if (backToTopBtn) {
 }
 
 // ==========================================
-// 11. TOMBOL SAMBUTAN & SMART SCROLL-REVEAL (INTERSECTION OBSERVER)
+// 11. TOMBOL SAMBUTAN, AUDIO VIDEO & SMART SCROLL-REVEAL
 // ==========================================
+let videoFadeInterval = null;
+let videoSudahUnmuteAwal = false;
+
 const welcomeOverlay = document.getElementById('welcome-overlay');
+const welcomeBgVideo = document.getElementById('welcome-bg-video');
+const videoSoundBtn = document.getElementById('video-sound-btn');
 const startBtn = document.getElementById('start-btn');
 
 function aktifkanScrollReveal() {
-    const semuaFoto = document.querySelectorAll('.gallery-item');
-    let antreanBatch = 0;
+    const cards = document.querySelectorAll('.gallery-item');
+    if (cards.length === 0) return;
+
+    if (!('IntersectionObserver' in window)) {
+        cards.forEach(card => card.classList.add('muncul'));
+        return;
+    }
 
     const observer = new IntersectionObserver((entries, obs) => {
         entries.forEach((entry) => {
             if (entry.isIntersecting) {
-                const kartu = entry.target;
-                const jeda = antreanBatch * 65;
-                antreanBatch++;
-
-                setTimeout(() => {
-                    kartu.classList.add('muncul');
-                }, jeda);
-
-                obs.unobserve(kartu);
-
-                setTimeout(() => {
-                    antreanBatch = 0;
-                }, 400);
+                entry.target.classList.add('muncul');
+                obs.unobserve(entry.target);
             }
         });
     }, {
         threshold: 0.08,
-        rootMargin: "0px 0px -30px 0px"
+        rootMargin: '0px 0px -30px 0px'
     });
 
-    semuaFoto.forEach(foto => observer.observe(foto));
+    cards.forEach(card => observer.observe(card));
+}
+
+function transisiVolumeVideo(videoEl, volumeTujuan, onSelesai = null) {
+    if (!videoEl) return;
+    clearInterval(videoFadeInterval);
+
+    videoFadeInterval = setInterval(() => {
+        const saatIni = parseFloat(videoEl.volume);
+        const selisih = volumeTujuan - saatIni;
+        const sedangNaik = selisih > 0;
+        const langkah = sedangNaik ? 0.035 : 0.045;
+
+        if (Math.abs(selisih) <= langkah) {
+            videoEl.volume = volumeTujuan;
+            clearInterval(videoFadeInterval);
+            videoFadeInterval = null;
+            if (onSelesai) onSelesai();
+        } else {
+            const delta = sedangNaik ? langkah : -langkah;
+            videoEl.volume = Math.min(1, Math.max(0, parseFloat((saatIni + delta).toFixed(4))));
+        }
+    }, 35);
+}
+
+function nyalakanSuaraVideo() {
+    if (!welcomeBgVideo) return;
+    welcomeBgVideo.muted = false;
+    welcomeBgVideo.volume = 0;
+
+    welcomeBgVideo.play().then(() => {
+        videoSudahUnmuteAwal = true;
+        if (videoSoundBtn) {
+            videoSoundBtn.innerText = "🔊 Suara aktif";
+        }
+        transisiVolumeVideo(welcomeBgVideo, 1.0);
+    }).catch(() => {});
+}
+
+function matikanSuaraVideo() {
+    if (!welcomeBgVideo) return;
+    if (videoSoundBtn) {
+        videoSoundBtn.innerText = "🔇 Suara dimatikan";
+    }
+    transisiVolumeVideo(welcomeBgVideo, 0, () => {
+        welcomeBgVideo.muted = true;
+    });
+}
+
+if (videoSoundBtn && welcomeBgVideo) {
+    videoSoundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        getarLembut(12);
+        if (welcomeBgVideo.muted || welcomeBgVideo.volume === 0) {
+            nyalakanSuaraVideo();
+        } else {
+            matikanSuaraVideo();
+        }
+    });
+}
+
+if (welcomeOverlay && welcomeBgVideo) {
+    welcomeOverlay.addEventListener('click', (e) => {
+        if (startBtn && startBtn.contains(e.target)) return;
+        if (!videoSudahUnmuteAwal && welcomeBgVideo.muted) {
+            nyalakanSuaraVideo();
+        }
+    });
 }
 
 if (startBtn && welcomeOverlay) {
@@ -1572,12 +1638,22 @@ if (startBtn && welcomeOverlay) {
         getarLembut([20, 35, 25]);
         sudahKlikMulai = true;
         welcomeOverlay.classList.add('fade-out');
+
+        if (welcomeBgVideo) {
+            if (!welcomeBgVideo.muted && welcomeBgVideo.volume > 0) {
+                transisiVolumeVideo(welcomeBgVideo, 0, () => {
+                    welcomeBgVideo.pause();
+                    welcomeBgVideo.muted = true;
+                });
+            } else {
+                setTimeout(() => {
+                    welcomeBgVideo.pause();
+                }, 850);
+            }
+        }
         
         eksekusiPutar(indeksLaguSekarang);
-        
-        if (galeriSiap) {
-            aktifkanScrollReveal();
-        }
+        aktifkanScrollReveal();
     });
 }
 

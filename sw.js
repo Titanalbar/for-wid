@@ -29,7 +29,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const req = event.request;
 
-    if (req.method !== 'GET' || req.url.includes('/lagu/')) {
+    if (req.method !== 'GET' || req.url.includes('/lagu/') || req.url.includes('/video/')) {
         return;
     }
 
