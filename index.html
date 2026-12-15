@@ -36,9 +36,17 @@
     <div id="scroll-progress" class="scroll-progress"></div>
 
     <div id="welcome-overlay" class="welcome-overlay">
-        <video id="welcome-bg-video" class="welcome-bg-video" autoplay muted loop playsinline preload="auto">
-            <source src="assets/video/intro.mp4" type="video/mp4">
-        </video>
+        <div class="welcome-video-stack">
+            <video class="welcome-bg-video welcome-bg-clone" autoplay muted loop playsinline preload="auto">
+                <source src="assets/video/intro.mp4" type="video/mp4">
+            </video>
+            <video id="welcome-bg-video" class="welcome-bg-video" autoplay muted loop playsinline preload="auto">
+                <source src="assets/video/intro.mp4" type="video/mp4">
+            </video>
+            <video class="welcome-bg-video welcome-bg-clone" autoplay muted loop playsinline preload="auto">
+                <source src="assets/video/intro.mp4" type="video/mp4">
+            </video>
+        </div>
         <div class="welcome-video-tint"></div>
 
         <button id="video-sound-btn" class="video-sound-btn" type="button">
@@ -46,6 +54,7 @@
         </button>
         
         <div class="welcome-card">
+            <span class="welcome-badge">✨ OUR MEMORY WALL</span>
             <h2>Spesial Untukmu, Widia ❤️</h2>
             <p>Setiap detik bersamamu adalah momen berharga. Buka kotak ini untuk melihat kembali perjalanan cerita kita.</p>
             <button id="start-btn" class="start-btn">Buka Memori ✨</button>

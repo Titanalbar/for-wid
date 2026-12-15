@@ -522,6 +522,10 @@ if (startBtn && welcomeOverlay) {
         window.appState.started = true;
         welcomeOverlay.classList.add('fade-out');
 
+        document.querySelectorAll('.welcome-bg-clone').forEach(vid => {
+            setTimeout(() => vid.pause(), 850);
+        });
+
         if (welcomeBgVideo) {
             if (!welcomeBgVideo.muted && welcomeBgVideo.volume > 0) {
                 transisiVolumeVideo(welcomeBgVideo, 0, () => {
